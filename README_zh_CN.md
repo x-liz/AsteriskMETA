@@ -58,7 +58,7 @@ Android Mihomo/Meow GUI 客户端。
 
 ## 广播控制
 
-在设置中开启 **广播控制** 后，显式指定以下接收器发送广播。Action 前缀为 `org.asterisk.zcc.ameta.action.`。
+在设置中开启 **广播控制** 后，显式指定以下接收器发送广播。Action 前缀为 `org.liz.zyy.ameta.action.`。
 
 | 操作 | Action 后缀 |
 | --- | --- |
@@ -71,7 +71,7 @@ Android Mihomo/Meow GUI 客户端。
 | 取消资源更新 | `RESOURCE_UPDATE_CANCEL` |
 
 ```sh
-adb shell am broadcast -n org.asterisk.zcc.ameta/features.automation.BroadcastControlReceiver -a org.asterisk.zcc.ameta.action.SUBSCRIPTION_UPDATE
+adb shell am broadcast -n org.liz.zyy.ameta/features.automation.BroadcastControlReceiver -a org.liz.zyy.ameta.action.SUBSCRIPTION_UPDATE
 ```
 
 订阅更新跳过本地项，取消时保留已完成结果及定时更新配置。资源更新沿用资源管理中的当前配置，取消资源更新会同时清空其共享队列。同类更新执行期间，重复命令会合并。
@@ -100,7 +100,7 @@ macOS 或 Linux：
 
 构建会下载固定版本的 AndroidLibClashLite AAR，构建 native submodule，并生成 ABI split APK 和 universal APK。
 
-debug 版本使用 application id `org.asterisk.zcc.ameta.debug`，并使用带 DEV 横幅的启动图标（`app/src/debug/res`），因此可以和 release 版本同时安装。
+debug 版本使用 application id `org.liz.zyy.ameta.debug`，并使用带 DEV 横幅的启动图标（`app/src/debug/res`），因此可以和 release 版本同时安装。
 
 使用 `-Pcore=meow` 构建 Meow 版，默认值为 `-Pcore=mihomo`。
 

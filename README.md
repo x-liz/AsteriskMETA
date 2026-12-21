@@ -58,7 +58,7 @@ Android Mihomo/Meow GUI client.
 
 ## Broadcast Control
 
-Enable **Broadcast Control** in settings, then send an explicit broadcast to the receiver below. Actions use the `org.asterisk.zcc.ameta.action.` prefix.
+Enable **Broadcast Control** in settings, then send an explicit broadcast to the receiver below. Actions use the `org.liz.zyy.ameta.action.` prefix.
 
 | Operation | Action suffix |
 | --- | --- |
@@ -71,7 +71,7 @@ Enable **Broadcast Control** in settings, then send an explicit broadcast to the
 | Cancel resource updates | `RESOURCE_UPDATE_CANCEL` |
 
 ```sh
-adb shell am broadcast -n org.asterisk.zcc.ameta/features.automation.BroadcastControlReceiver -a org.asterisk.zcc.ameta.action.SUBSCRIPTION_UPDATE
+adb shell am broadcast -n org.liz.zyy.ameta/features.automation.BroadcastControlReceiver -a org.liz.zyy.ameta.action.SUBSCRIPTION_UPDATE
 ```
 
 Subscription updates skip local entries; cancellation preserves completed results and scheduled update settings. Resources use the current Resource Management configuration; resource cancellation also clears its shared queue. Repeated update commands of the same kind are merged while running.
@@ -100,7 +100,7 @@ On macOS or Linux:
 
 The build downloads the pinned AndroidLibClashLite AAR, builds the native submodules, and produces ABI split APKs plus a universal APK.
 
-Debug builds carry the application id `org.asterisk.zcc.ameta.debug` and a DEV-badged launcher icon (`app/src/debug/res`), so a debug build installs alongside a release build.
+Debug builds carry the application id `org.liz.zyy.ameta.debug` and a DEV-badged launcher icon (`app/src/debug/res`), so a debug build installs alongside a release build.
 
 Use `-Pcore=meow` for the Meow build, default is `-Pcore=mihomo`.
 
