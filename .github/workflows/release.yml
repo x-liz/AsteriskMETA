@@ -167,16 +167,25 @@ jobs:
         run: ./gradlew --no-daemon :app:assembleRelease -Pcore=${{ matrix.core }}
 
       - name: Sign release APKs
-        if: env.RELEASE_KEYSTORE_BASE64 != '' && env.RELEASE_KEYSTORE_PASSWORD != '' && env.RELEASE_KEY_ALIAS != ''
         shell: bash
         run: |
           set -euo pipefail
 
-          keystore_path="$RUNNER_TEMP/release.keystore"
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          # Public CI-only fallback key; repository signing secrets override it.
+          if [ -n "${RELEASE_KEYSTORE_BASE64:-}" ] && [ -n "${RELEASE_KEYSTORE_PASSWORD:-}" ] && [ -n "${RELEASE_KEY_ALIAS:-}" ]; then
+            keystore_path="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+            keystore_password="$RELEASE_KEYSTORE_PASSWORD"
+            key_alias="$RELEASE_KEY_ALIAS"
+            key_password="${RELEASE_KEY_PASSWORD:-$RELEASE_KEYSTORE_PASSWORD}"
+          else
+            keystore_path=".github/ci-release.keystore"
+            keystore_password="asteriskmeta-ci"
+            key_alias="ci"
+            key_password="asteriskmeta-ci"
+          fi
 
-          key_password="${RELEASE_KEY_PASSWORD:-$RELEASE_KEYSTORE_PASSWORD}"
-          export RELEASE_KEYSTORE_PASSWORD
+          export RELEASE_KEYSTORE_PASSWORD="$keystore_password"
           export RELEASE_KEY_PASSWORD="$key_password"
 
           zipalign="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION/zipalign"
@@ -202,7 +211,7 @@ jobs:
             "$apksigner" sign \
               --ks "$keystore_path" \
               --ks-pass env:RELEASE_KEYSTORE_PASSWORD \
-              --ks-key-alias "$RELEASE_KEY_ALIAS" \
+              --ks-key-alias "$key_alias" \
               --key-pass env:RELEASE_KEY_PASSWORD \
               --out "$signed_apk" \
               "$aligned_apk"
