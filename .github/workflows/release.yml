@@ -163,27 +163,11 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk_version" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$ndk_version" >> "$GITHUB_ENV"
 
-      - name: Validate signing secrets
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${RELEASE_KEYSTORE_BASE64:-}" ]; then
-            echo "::error::Missing repository secret RELEASE_KEYSTORE_BASE64."
-            exit 1
-          fi
-          if [ -z "${RELEASE_KEYSTORE_PASSWORD:-}" ]; then
-            echo "::error::Missing repository secret RELEASE_KEYSTORE_PASSWORD."
-            exit 1
-          fi
-          if [ -z "${RELEASE_KEY_ALIAS:-}" ]; then
-            echo "::error::Missing repository secret RELEASE_KEY_ALIAS."
-            exit 1
-          fi
-
       - name: Build release APKs
         run: ./gradlew --no-daemon :app:assembleRelease -Pcore=${{ matrix.core }}
 
       - name: Sign release APKs
+        if: env.RELEASE_KEYSTORE_BASE64 != '' && env.RELEASE_KEYSTORE_PASSWORD != '' && env.RELEASE_KEY_ALIAS != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -252,8 +236,13 @@ jobs:
           version_code="$(git rev-list --count HEAD)"
           mkdir -p release-artifacts
 
+          apk_source_dir="app/build/outputs/apk/release"
+          if [ -d signed-apks ] && compgen -G "signed-apks/*.apk" > /dev/null; then
+            apk_source_dir="signed-apks"
+          fi
+
           shopt -s nullglob
-          for apk in signed-apks/*.apk; do
+          for apk in "$apk_source_dir"/*.apk; do
             file_name="$(basename "$apk")"
             abi="universal"
             case "$file_name" in
@@ -272,7 +261,7 @@ jobs:
           done
 
           if ! find release-artifacts -type f -name "*.apk" | grep -q .; then
-            echo "::error::No release APKs were found under signed-apks."
+            echo "::error::No release APKs were found under $apk_source_dir."
             exit 1
           fi
 
@@ -325,7 +314,7 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       TELEGRAM_MESSAGE_THREAD_ID: ${{ secrets.TELEGRAM_MESSAGE_THREAD_ID }}
       TELEGRAM_MAX_DOCUMENT_BYTES: ${{ vars.TELEGRAM_MAX_DOCUMENT_BYTES }}
-      SEND_TO_TELEGRAM: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.send_to_telegram == 'true' }}
+      SEND_TO_TELEGRAM: ${{ (github.event_name != 'workflow_dispatch' || github.event.inputs.send_to_telegram == 'true') && secrets.TELEGRAM_BOT_TOKEN != '' && secrets.TELEGRAM_CHAT_ID != '' }}
       REQUESTED_VERSION_NAME: ${{ github.event.inputs.version_name }}
     steps:
       - name: Checkout
@@ -333,7 +322,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download signed APKs
+      - name: Download release APKs
         uses: actions/download-artifact@v8
         with:
           pattern: AsteriskMETA_*.apk
@@ -453,20 +442,6 @@ jobs:
               --title "AsteriskMETA $TAG_NAME" \
               --notes-file release-notes.md \
               --latest
-          fi
-
-      - name: Validate Telegram secrets
-        if: env.SEND_TO_TELEGRAM == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ]; then
-            echo "::error::Missing repository secret TELEGRAM_BOT_TOKEN."
-            exit 1
-          fi
-          if [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
-            echo "::error::Missing repository secret TELEGRAM_CHAT_ID."
-            exit 1
           fi
 
       - name: Upload arm64-v8a release APKs to Telegram
