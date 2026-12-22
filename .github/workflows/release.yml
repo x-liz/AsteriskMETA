@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        core: [mihomo, meow]
+        core: [mihomo]
     outputs:
       version_name: ${{ steps.version.outputs.version_name }}
       tag_name: ${{ steps.version.outputs.tag_name }}
@@ -164,7 +164,7 @@ jobs:
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$ndk_version" >> "$GITHUB_ENV"
 
       - name: Build release APKs
-        run: ./gradlew --no-daemon :app:assembleRelease -Pcore=${{ matrix.core }}
+        run: ./gradlew --no-daemon :app:assembleRelease -Pcore=${{ matrix.core }} -PtargetAbis=arm64-v8a -PuniversalApk=false
 
       - name: Sign release APKs
         shell: bash
@@ -245,34 +245,15 @@ jobs:
           version_code="$(git rev-list --count HEAD)"
           mkdir -p release-artifacts
 
-          apk_source_dir="app/build/outputs/apk/release"
-          if [ -d signed-apks ] && compgen -G "signed-apks/*.apk" > /dev/null; then
-            apk_source_dir="signed-apks"
-          fi
-
-          shopt -s nullglob
-          for apk in "$apk_source_dir"/*.apk; do
-            file_name="$(basename "$apk")"
-            abi="universal"
-            case "$file_name" in
-              *arm64-v8a*) abi="arm64-v8a" ;;
-              *armeabi-v7a*) abi="armeabi-v7a" ;;
-              *x86_64*) abi="x86_64" ;;
-              *x86*) abi="x86" ;;
-              *universal*) abi="universal" ;;
-            esac
-
-            name_suffix=""
-            if [ "$CORE_ID" = "meow" ]; then
-              name_suffix="-meow"
-            fi
-            cp "$apk" "release-artifacts/AsteriskMETA_${version_name}${name_suffix}-${version_code}-${abi}.apk"
-          done
-
-          if ! find release-artifacts -type f -name "*.apk" | grep -q .; then
-            echo "::error::No release APKs were found under $apk_source_dir."
+          mapfile -t signed_arm64_apks < <(
+            find signed-apks -maxdepth 1 -type f -name "*-arm64-v8a-*.apk" | sort
+          )
+          if [ "${#signed_arm64_apks[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one signed arm64-v8a APK, found ${#signed_arm64_apks[@]}."
             exit 1
           fi
+
+          cp "${signed_arm64_apks[0]}" "release-artifacts/AsteriskMETA_${version_name}-${version_code}-arm64-v8a.apk"
 
           echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
@@ -282,34 +263,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: release-artifacts/*-arm64-v8a.apk
-          if-no-files-found: error
-          archive: false
-
-      - name: Upload armeabi-v7a APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          path: release-artifacts/*-armeabi-v7a.apk
-          if-no-files-found: error
-          archive: false
-
-      - name: Upload x86 APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          path: release-artifacts/*-x86.apk
-          if-no-files-found: error
-          archive: false
-
-      - name: Upload x86_64 APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          path: release-artifacts/*-x86_64.apk
-          if-no-files-found: error
-          archive: false
-
-      - name: Upload universal APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          path: release-artifacts/*-universal.apk
           if-no-files-found: error
           archive: false
 
